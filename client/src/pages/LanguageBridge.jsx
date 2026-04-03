@@ -1,51 +1,146 @@
-import React, { useState } from 'react';
-import { Mic, Globe2, Volume2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Activity, Globe2, Mic, ShieldCheck } from 'lucide-react';
+
+const patientWords = ['Mera', 'pet', 'bahut', 'dard', 'kar', 'raha', 'hai'];
+const doctorWords = ['Patient', 'reports', 'severe', 'abdominal', 'pain'];
+const highConfidenceTerms = new Set(['severe', 'abdominal', 'pain']);
 
 const LanguageBridge = () => {
-  const [recording, setRecording] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [patientStream, setPatientStream] = useState('');
+  const [doctorStream, setDoctorStream] = useState('');
+  const [waveBars, setWaveBars] = useState(Array.from({ length: 24 }, () => 8));
+
+  useEffect(() => {
+    if (!isRecording) {
+      return;
+    }
+
+    let patientIndex = 0;
+    let doctorIndex = 0;
+
+    const patientInterval = window.setInterval(() => {
+      if (patientIndex >= patientWords.length) {
+        window.clearInterval(patientInterval);
+        return;
+      }
+
+      setPatientStream((prev) => `${prev}${prev ? ' ' : ''}${patientWords[patientIndex]}...`);
+      patientIndex += 1;
+    }, 620);
+
+    const doctorInterval = window.setInterval(() => {
+      if (doctorIndex >= doctorWords.length) {
+        window.clearInterval(doctorInterval);
+        return;
+      }
+
+      setDoctorStream((prev) => `${prev}${prev ? ' ' : ''}${doctorWords[doctorIndex]}`);
+      doctorIndex += 1;
+    }, 820);
+
+    const waveformInterval = window.setInterval(() => {
+      setWaveBars((prev) => prev.map(() => Math.floor(Math.random() * 46) + 8));
+    }, 160);
+
+    return () => {
+      window.clearInterval(patientInterval);
+      window.clearInterval(doctorInterval);
+      window.clearInterval(waveformInterval);
+    };
+  }, [isRecording]);
+
+  const doctorTokens = useMemo(() => doctorStream.split(' ').filter(Boolean), [doctorStream]);
+
+  const initializeLink = () => {
+    setPatientStream('');
+    setDoctorStream('');
+    setIsRecording(true);
+  };
 
   return (
-    <div className="p-4 md:p-8 max-w-5xl mx-auto h-full flex flex-col">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 flex items-center justify-center gap-3">
-          <Globe2 className="text-cyan-500" size={32} />
-          Language-Bridge
-        </h1>
-        <p className="text-gray-500 mt-2">Real-time medical voice translation.</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-0 border border-gray-200 rounded-2xl shadow-lg overflow-hidden flex-1 max-h-[600px] bg-white">
-        
-        {/* Doctor Side (English) */}
-        <div className="p-8 flex flex-col items-center justify-center bg-gray-50 border-b md:border-b-0 md:border-r border-gray-200 relative">
-          <div className="absolute top-4 left-4 bg-white px-3 py-1 rounded-full text-xs font-bold text-gray-600 border border-gray-200 shadow-sm">
-            Doctor (English)
-          </div>
-          <p className="text-xl md:text-2xl text-gray-800 font-medium text-center mb-8 h-24 flex items-center">
-            "Where exactly does it hurt when you breathe?"
+    <section className="min-h-full bg-slate-950 p-4 text-slate-100 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-5 rounded-2xl border border-teal-900 bg-gradient-to-r from-slate-950 to-slate-900 px-5 py-4">
+          <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight sm:text-3xl">
+            <Globe2 className="h-8 w-8 text-teal-300" />
+            Language Bridge: Medical Link Terminal
+          </h1>
+          <p className="mt-1 text-sm text-slate-400 sm:text-base">
+            High-contrast triage communications channel between local patients and international responders.
           </p>
-          <button 
-            onClick={() => setRecording(!recording)}
-            className={`w-20 h-20 rounded-full flex items-center justify-center shadow-lg transition-all ${recording ? 'bg-red-500 text-white animate-pulse' : 'bg-cyan-600 text-white hover:bg-cyan-700'}`}
-          >
-            <Mic size={32} />
-          </button>
+        </header>
+
+        <div className="mb-5 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+              <Activity className="h-4 w-4 text-teal-300" />
+              Live Audio Visualizer
+            </p>
+            <button
+              type="button"
+              onClick={initializeLink}
+              className="inline-flex items-center gap-2 rounded-lg bg-teal-500 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-teal-400"
+            >
+              <Mic className="h-4 w-4" />
+              Initialize Link
+            </button>
+          </div>
+
+          <div className="flex h-16 items-end gap-1 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2">
+            {waveBars.map((height, index) => (
+              <div
+                key={index}
+                className={`w-full rounded-t ${isRecording ? 'bg-teal-400' : 'bg-slate-700'}`}
+                style={{ height: isRecording ? `${height}px` : '8px', transition: 'height 120ms linear' }}
+              />
+            ))}
+          </div>
         </div>
 
-        {/* Patient Side (Local Language - e.g. Swahili) */}
-        <div className="p-8 flex flex-col items-center justify-center bg-cyan-900 text-white relative">
-          <div className="absolute top-4 right-4 bg-cyan-800 px-3 py-1 rounded-full text-xs font-bold text-cyan-200 border border-cyan-700 shadow-sm">
-            Patient (Swahili)
-          </div>
-          <p className="text-xl md:text-2xl font-medium text-center mb-8 h-24 flex items-center text-cyan-50">
-            "Inauma wapi hasa unapopumua?"
-          </p>
-          <button className="w-20 h-20 rounded-full flex items-center justify-center shadow-lg bg-cyan-800 text-cyan-400 hover:text-white transition-all border border-cyan-700">
-            <Volume2 size={32} />
-          </button>
+        <div className="grid min-h-[520px] grid-cols-1 gap-5 lg:grid-cols-2">
+          <article className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-amber-300">Local Audio Feed (Hindi)</p>
+            <div className="h-[420px] rounded-xl border border-slate-800 bg-slate-950 p-4">
+              <p className="text-sm leading-7 text-slate-200">
+                {patientStream || 'Awaiting patient speech...'}
+              </p>
+            </div>
+          </article>
+
+          <article className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-300">Processed Translation (English)</p>
+            <div className="h-[420px] rounded-xl border border-slate-800 bg-slate-950 p-4">
+              <div className="flex flex-wrap gap-2">
+                {doctorTokens.length === 0 && <p className="text-sm text-slate-400">Translation stream not started...</p>}
+
+                {doctorTokens.map((token, index) => {
+                  const normalized = token.toLowerCase().replace(/[^a-z]/g, '');
+                  const isMedicalKeyword = highConfidenceTerms.has(normalized);
+
+                  return (
+                    <span
+                      key={`${token}-${index}`}
+                      className={`rounded-md px-2 py-1 text-sm ${
+                        isMedicalKeyword ? 'bg-emerald-900/40 text-emerald-200 border border-emerald-700' : 'bg-slate-800 text-slate-200'
+                      }`}
+                    >
+                      {token}
+                      {isMedicalKeyword && (
+                        <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
+                          <ShieldCheck className="h-3 w-3" />
+                          High Confidence
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          </article>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 

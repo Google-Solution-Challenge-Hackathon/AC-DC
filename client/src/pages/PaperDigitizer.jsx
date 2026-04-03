@@ -1,110 +1,171 @@
-import React, { useState } from 'react';
-import { Camera, FileSpreadsheet, Upload, ScanLine, Table, ArrowRight, Download } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Camera, Database, FileCode2, Save, UploadCloud } from 'lucide-react';
+
+const extractedMockData = {
+  documentId: 'doc-8842',
+  type: 'Field Report',
+  location: 'Kothri Kalan',
+  criticalNeeds: ['Tents', 'Water Purifiers'],
+  confidenceScore: 0.94,
+};
 
 const PaperDigitizer = () => {
-  const [scanning, setScanning] = useState(false);
-  const [scanned, setScanned] = useState(false);
+  const [hasUploaded, setHasUploaded] = useState(false);
+  const [streamedLines, setStreamedLines] = useState([]);
+  const [streamProgress, setStreamProgress] = useState(0);
+  const terminalRef = useRef(null);
 
-  const handleScan = () => {
-    setScanning(true);
-    setTimeout(() => {
-      setScanning(false);
-      setScanned(true);
-    }, 2000);
-  };
+  const outputLines = useMemo(
+    () => [
+      '[VISION-AI] Input image accepted.',
+      '[VISION-AI] Handwriting detection: 3 blocks.',
+      '[OCR] Parsing entity: documentId = "doc-8842"',
+      '[OCR] Parsing entity: type = "Field Report"',
+      '[NLP] Geolocation inference: location = "Kothri Kalan"',
+      '[NLP] Critical need extracted: "Tents"',
+      '[NLP] Critical need extracted: "Water Purifiers"',
+      '[SCORING] confidenceScore = 0.94',
+      '[SERIALIZER] Final object assembled.',
+      JSON.stringify(extractedMockData, null, 2),
+    ],
+    [],
+  );
+
+  useEffect(() => {
+    if (!hasUploaded) {
+      return;
+    }
+
+    setStreamedLines([]);
+    setStreamProgress(0);
+
+    let index = 0;
+    const interval = window.setInterval(() => {
+      index += 1;
+      setStreamedLines(outputLines.slice(0, index));
+      setStreamProgress(Math.round((index / outputLines.length) * 100));
+
+      if (index >= outputLines.length) {
+        window.clearInterval(interval);
+      }
+    }, 350);
+
+    return () => window.clearInterval(interval);
+  }, [hasUploaded, outputLines]);
+
+  useEffect(() => {
+    if (terminalRef.current) {
+      terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
+    }
+  }, [streamedLines]);
 
   return (
-    <div className="p-4 md:p-8 max-w-7xl mx-auto h-full flex flex-col">
-      <div className="mb-6 flex justify-between items-end">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 flex items-center gap-3">
-            <Camera className="text-indigo-600" size={32} />
-            Paper-Digitizer
+    <section className="min-h-full bg-slate-100 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-6">
+          <h1 className="flex items-center gap-3 text-2xl font-bold text-slate-900 sm:text-3xl">
+            <Camera className="h-8 w-8 text-emerald-600" />
+            Paper Digitizer
           </h1>
-          <p className="text-gray-500 mt-1">Convert handwritten field logs to digital spreadsheets via Vision AI.</p>
-        </div>
-      </div>
+          <p className="mt-1 text-sm text-slate-600 sm:text-base">
+            OCR simulation pipeline for converting handwritten NGO field logs into structured digital records.
+          </p>
+        </header>
 
-      <div className="flex flex-col lg:flex-row gap-6 flex-1 min-h-[600px]">
-        {/* Upload / Image Area */}
-        <div className="lg:w-1/2 bg-gray-100 rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center p-8 relative overflow-hidden">
-          {!scanned && !scanning ? (
-            <div className="text-center">
-              <Upload size={48} className="text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-bold text-gray-700">Upload Clipboard Photo</h3>
-              <p className="text-sm text-gray-500 mb-6">Supports JPG, PNG, and PDF</p>
-              <button onClick={handleScan} className="bg-indigo-600 text-white px-6 py-2 rounded-lg font-bold shadow-md hover:bg-indigo-700">
-                Simulate Upload & Scan
+        <div className="grid min-h-[620px] grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">Scanner</h2>
+
+            {!hasUploaded ? (
+              <button
+                type="button"
+                onClick={() => setHasUploaded(true)}
+                className="flex h-[500px] w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-8 text-center transition hover:border-emerald-400 hover:bg-emerald-50"
+              >
+                <UploadCloud className="mb-3 h-12 w-12 text-slate-400" />
+                <p className="text-lg font-semibold text-slate-800">Drop a field-report image to begin OCR</p>
+                <p className="mt-1 text-sm text-slate-500">Simulated upload will trigger laser scan and structured extraction</p>
               </button>
-            </div>
-          ) : scanning ? (
-             <div className="text-center text-indigo-600">
-               <ScanLine size={48} className="mx-auto mb-4 animate-bounce" />
-               <h3 className="text-lg font-bold">Extracting Handwriting...</h3>
-             </div>
-          ) : (
-             <div className="w-full h-full flex flex-col items-center justify-center">
-               <div className="w-full h-64 bg-white shadow-lg border border-gray-200 p-6 font-serif text-gray-600 italic relative" style={{backgroundImage: 'linear-gradient(#e5e7eb 1px, transparent 1px)', backgroundSize: '100% 2rem'}}>
-                 <div className="absolute inset-0 border-2 border-green-400 opacity-50 bg-green-400/10"></div>
-                 1. Tents needed at South Camp - Qty: 40 <br/><br/>
-                 2. Cholera outbreak suspected Sector B <br/><br/>
-                 3. Need generator fuel ASAP
-               </div>
-             </div>
-          )}
-        </div>
+            ) : (
+              <div className="relative h-[500px] overflow-hidden rounded-xl border border-slate-300 bg-slate-100 p-4">
+                <div className="relative h-full rounded-lg border border-slate-300 bg-white p-6 shadow-inner">
+                  <div
+                    className="absolute inset-0 opacity-35"
+                    style={{
+                      backgroundImage: 'linear-gradient(#d1d5db 1px, transparent 1px)',
+                      backgroundSize: '100% 2rem',
+                    }}
+                  />
+                  <div className="relative z-10 whitespace-pre-line font-serif text-[15px] italic leading-8 text-slate-700">
+                    1. Shelter tents urgent for 58 families. {'\n'}
+                    2. Borewell down since last night, potable water exhausted. {'\n'}
+                    3. Two children reported with dehydration symptoms. {'\n'}
+                    4. Request dispatch before sunset.
+                  </div>
 
-        {/* Extracted Data Table */}
-        <div className="lg:w-1/2 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col">
-          <div className="p-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
-             <h2 className="font-semibold text-gray-800 flex items-center gap-2">
-               <Table size={18} className="text-green-600" /> Extracted Data
-             </h2>
-             <button disabled={!scanned} className={`px-4 py-1.5 rounded text-sm font-bold flex items-center gap-2 ${scanned ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-gray-100 text-gray-400'}`}>
-               <Download size={16} /> Export CSV
-             </button>
+                  <motion.div
+                    className="pointer-events-none absolute left-0 right-0 h-1.5 bg-emerald-400/80 shadow-[0_0_20px_rgba(74,222,128,0.9)]"
+                    animate={{ y: ['0%', '100%', '0%'] }}
+                    transition={{ duration: 2.2, repeat: Infinity, ease: 'linear' }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
-          <div className="flex-1 p-0 overflow-hidden">
-             {scanned ? (
-               <table className="w-full text-left text-sm text-gray-600">
-                 <thead className="bg-gray-50 border-b border-gray-200 text-gray-700">
-                   <tr>
-                     <th className="p-4 font-semibold">Priority</th>
-                     <th className="p-4 font-semibold">Resource/Issue</th>
-                     <th className="p-4 font-semibold">Location</th>
-                     <th className="p-4 font-semibold">Qty</th>
-                   </tr>
-                 </thead>
-                 <tbody className="divide-y divide-gray-100">
-                   <tr className="hover:bg-gray-50">
-                     <td className="p-4"><span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-bold">Medium</span></td>
-                     <td className="p-4 font-medium text-gray-900">Tents</td>
-                     <td className="p-4">South Camp</td>
-                     <td className="p-4">40</td>
-                   </tr>
-                   <tr className="hover:bg-gray-50 bg-red-50/30">
-                     <td className="p-4"><span className="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-bold">High</span></td>
-                     <td className="p-4 font-medium text-red-600">Cholera Outbreak</td>
-                     <td className="p-4">Sector B</td>
-                     <td className="p-4">N/A</td>
-                   </tr>
-                   <tr className="hover:bg-gray-50">
-                     <td className="p-4"><span className="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-bold">High</span></td>
-                     <td className="p-4 font-medium text-gray-900">Generator Fuel</td>
-                     <td className="p-4">Unknown</td>
-                     <td className="p-4">ASAP</td>
-                   </tr>
-                 </tbody>
-               </table>
-             ) : (
-               <div className="h-full flex items-center justify-center text-gray-400">
-                 <FileSpreadsheet size={32} className="mr-2 opacity-50" /> Waiting for scan...
-               </div>
-             )}
+
+          <div className="flex min-h-0 flex-col rounded-2xl border border-emerald-900 bg-black text-emerald-300 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
+            <div className="flex items-center justify-between border-b border-emerald-900 px-4 py-3">
+              <h2 className="flex items-center gap-2 font-mono text-sm font-semibold uppercase tracking-[0.15em]">
+                <FileCode2 className="h-4 w-4" />
+                Output Terminal
+              </h2>
+              <span className="rounded-full border border-emerald-800 bg-emerald-900/30 px-2 py-1 font-mono text-[11px]">
+                STREAM {streamProgress}%
+              </span>
+            </div>
+
+            <div className="px-4 pt-3">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-emerald-950">
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-500 to-lime-300 transition-all duration-300"
+                  style={{ width: `${streamProgress}%` }}
+                />
+              </div>
+            </div>
+
+            <div ref={terminalRef} className="mt-3 flex-1 overflow-y-auto px-4 pb-4 font-mono text-sm leading-6">
+              {!hasUploaded ? (
+                <p className="text-emerald-600">$ waiting_for_document_input...</p>
+              ) : (
+                streamedLines.map((line, index) => (
+                  <pre key={`${index}-${line.slice(0, 8)}`} className="whitespace-pre-wrap break-words text-emerald-300">
+                    {line}
+                  </pre>
+                ))
+              )}
+            </div>
+
+            <div className="border-t border-emerald-900 px-4 py-3">
+              {streamProgress === 100 ? (
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-2 rounded-lg border border-emerald-600 bg-emerald-700/20 px-4 py-2 font-mono text-sm font-semibold text-emerald-200 transition hover:bg-emerald-700/35"
+                >
+                  <Save className="h-4 w-4" />
+                  Save to Database
+                </button>
+              ) : (
+                <p className="flex items-center gap-2 font-mono text-xs text-emerald-600">
+                  <Database className="h-4 w-4" />
+                  commit_locked_until_stream_completion
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 

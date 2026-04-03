@@ -1,135 +1,249 @@
-import React, { useState } from 'react';
-import { X, Heart, MapPin, Clock, Tag } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, Clock3, Heart, MapPin, ShieldAlert, X } from 'lucide-react';
 
-const mockTasks = [
+const initialMockTasks = [
   {
-    id: 1,
-    title: "Emergency Medical Translator",
-    ngo: "Doctors Without Borders",
-    location: "Remote / Digital",
-    time: "2 hours",
-    urgency: "High",
-    skills: ["Spanish", "Medical Terms", "Empathy"],
-    description: "We need an immediate translator for a remote consultation with a family in a crisis zone."
+    id: 101,
+    title: 'Rapid Relief Inventory Sort Lead',
+    ngo: 'CityCare Response Network',
+    requiredSkill: 'Warehouse Coordination',
+    urgency: 'High',
+    location: 'Ward 7 Emergency Depot, East Delhi',
+    estimatedTime: '3 hours',
+    volunteersNeeded: 4,
+    peopleImpacted: 320,
+    postedAt: '22 minutes ago',
+    summary:
+      'Coordinate incoming relief boxes, verify item labels, and route essential medicines and dry food supplies for same-day dispatch.',
   },
   {
-    id: 2,
-    title: "Pack Hygiene Kits",
-    ngo: "Red Cross Local",
-    location: "Downtown Community Center",
-    time: "4 hours",
-    urgency: "Medium",
-    skills: ["Physical Labor", "Organization"],
-    description: "Help us assemble 500 hygiene kits for the displaced families arriving this weekend."
+    id: 102,
+    title: 'Neighborhood Meal Route Volunteer',
+    ngo: 'Meals for Tomorrow Foundation',
+    requiredSkill: 'Two-Wheeler Delivery',
+    urgency: 'Medium',
+    location: 'Lajpat Nagar to Jangpura Cluster',
+    estimatedTime: '2.5 hours',
+    volunteersNeeded: 6,
+    peopleImpacted: 140,
+    postedAt: '45 minutes ago',
+    summary:
+      'Deliver pre-packed nutrition kits to elderly households and confirm handoff via simple checklist in the volunteer app.',
   },
   {
-    id: 3,
-    title: "Data Entry: handwritten surveys",
-    ngo: "Need-Mapper Initiative",
-    location: "Remote",
-    time: "1 hour chunks",
-    urgency: "Low",
-    skills: ["Typing", "Attention to Detail"],
-    description: "Help us digitize field reports so our crisis maps update faster."
-  }
+    id: 103,
+    title: 'Field Data Verification Assistant',
+    ngo: 'NeedMapper Collective',
+    requiredSkill: 'Data Validation',
+    urgency: 'Medium',
+    location: 'Remote, with one office visit in Noida Sector 62',
+    estimatedTime: '4 hours',
+    volunteersNeeded: 3,
+    peopleImpacted: 510,
+    postedAt: '1 hour ago',
+    summary:
+      'Cross-check community survey sheets and geo-tags so response teams can prioritize neighborhoods with severe water shortages.',
+  },
+  {
+    id: 104,
+    title: 'Emergency Call Translation Support',
+    ngo: 'BridgeAid Helpline',
+    requiredSkill: 'Hindi to Bengali Translation',
+    urgency: 'High',
+    location: 'Remote Helpline Desk',
+    estimatedTime: '90 minutes',
+    volunteersNeeded: 2,
+    peopleImpacted: 75,
+    postedAt: '12 minutes ago',
+    summary:
+      'Translate urgent calls between affected families and relief coordinators to speed up ambulance routing and shelter placement.',
+  },
+  {
+    id: 105,
+    title: 'Solar Lantern Repair Camp Helper',
+    ngo: 'LightForAll Initiative',
+    requiredSkill: 'Basic Electrical Repair',
+    urgency: 'Low',
+    location: 'Govindpuri Community Hall',
+    estimatedTime: '5 hours',
+    volunteersNeeded: 5,
+    peopleImpacted: 210,
+    postedAt: '2 hours ago',
+    summary:
+      'Support technicians by testing battery packs, replacing damaged connectors, and preparing repaired units for evening distribution.',
+  },
+  {
+    id: 106,
+    title: 'Safe Shelter Intake Desk',
+    ngo: 'HopeLine Alliance',
+    requiredSkill: 'People Support and Documentation',
+    urgency: 'High',
+    location: 'Yamuna Relief Camp Gate 2',
+    estimatedTime: '3.5 hours',
+    volunteersNeeded: 3,
+    peopleImpacted: 190,
+    postedAt: '30 minutes ago',
+    summary:
+      'Help families complete intake forms, allocate sleeping zones, and escalate medical cases to the on-site triage team.',
+  },
 ];
 
-const SkillSwipe = () => {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [swiped, setSwiped] = useState(null); // 'left' or 'right'
+const urgencyStyles = {
+  High: 'bg-red-100 text-red-700 border border-red-200',
+  Medium: 'bg-amber-100 text-amber-700 border border-amber-200',
+  Low: 'bg-emerald-100 text-emerald-700 border border-emerald-200',
+};
 
-  const handleSwipe = (direction) => {
-    setSwiped(direction);
-    setTimeout(() => {
-      setCurrentIndex((prev) => prev + 1);
-      setSwiped(null);
-    }, 300); // Wait for animation
+function SkillSwipe() {
+  const [tasks, setTasks] = useState(initialMockTasks);
+  const [swipeDirection, setSwipeDirection] = useState('');
+  const [acceptedCount, setAcceptedCount] = useState(0);
+  const [declinedCount, setDeclinedCount] = useState(0);
+
+  const currentTask = tasks[0];
+
+  const handleDecision = (direction) => {
+    if (!currentTask) {
+      return;
+    }
+
+    setSwipeDirection(direction);
+    if (direction === 'right') {
+      setAcceptedCount((prev) => prev + 1);
+    } else {
+      setDeclinedCount((prev) => prev + 1);
+    }
   };
 
-  if (currentIndex >= mockTasks.length) {
-    return (
-      <div className="h-full flex flex-col items-center justify-center p-8 text-center">
-        <Heart size={64} className="text-pink-500 mb-4" />
-        <h2 className="text-2xl font-bold text-gray-800">You're all caught up!</h2>
-        <p className="text-gray-500 mt-2">We'll notify you when new tasks matching your skills appear.</p>
-        <button 
-          onClick={() => setCurrentIndex(0)}
-          className="mt-6 px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition"
-        >
-          Review Passed Tasks
-        </button>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!swipeDirection) {
+      return;
+    }
 
-  const task = mockTasks[currentIndex];
+    const timeoutId = window.setTimeout(() => {
+      setTasks((prev) => prev.slice(1));
+      setSwipeDirection('');
+    }, 260);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [swipeDirection]);
 
   return (
-    <div className="h-full bg-gray-100 flex flex-col items-center py-12 px-4 relative overflow-hidden">
-      <div className="mb-8 text-center">
-        <h1 className="text-3xl font-bold text-gray-900">Skill-Swipe</h1>
-        <p className="text-gray-600">Find your next impact.</p>
-      </div>
-
-      <div className="relative w-full max-w-md h-[500px]">
-        {/* Card */}
-        <div 
-          className={`absolute w-full h-full bg-white rounded-3xl shadow-xl border border-gray-200 p-6 flex flex-col transition-transform duration-300 ease-in-out ${
-            swiped === 'right' ? 'translate-x-[150%] rotate-12 opacity-0' : 
-            swiped === 'left' ? '-translate-x-[150%] -rotate-12 opacity-0' : 
-            'translate-x-0 rotate-0 opacity-100'
-          }`}
-        >
-          {/* Urgency Badge */}
-          <div className="flex justify-between items-start mb-4">
-            <span className={`px-3 py-1 rounded-full text-xs font-bold ${
-              task.urgency === 'High' ? 'bg-red-100 text-red-700' :
-              task.urgency === 'Medium' ? 'bg-yellow-100 text-yellow-700' :
-              'bg-green-100 text-green-700'
-            }`}>
-              {task.urgency} Urgency
-            </span>
-            <span className="text-gray-400 text-sm font-medium">{task.ngo}</span>
-          </div>
-
-          <h2 className="text-2xl font-bold text-gray-800 leading-tight mb-2">{task.title}</h2>
-          
-          <div className="flex flex-col gap-2 mt-4 text-gray-600 text-sm">
-            <div className="flex items-center gap-2"><MapPin size={16} className="text-blue-500"/> {task.location}</div>
-            <div className="flex items-center gap-2"><Clock size={16} className="text-blue-500"/> {task.time}</div>
-          </div>
-
-          <p className="mt-6 text-gray-700 leading-relaxed flex-grow">
-            {task.description}
-          </p>
-
-          <div className="mt-4 mb-6 flex flex-wrap gap-2">
-            {task.skills.map(skill => (
-              <span key={skill} className="flex items-center gap-1 bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-xs">
-                <Tag size={12}/> {skill}
-              </span>
-            ))}
+    <section className="min-h-full bg-gradient-to-b from-slate-50 via-white to-slate-100 px-4 py-10 sm:px-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6">
+        <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">SkillSwipe</h1>
+              <p className="text-sm text-slate-600 sm:text-base">
+                Match your skills with nearby NGO missions that need immediate action.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700">
+              <span className="text-emerald-600">Accepted: {acceptedCount}</span>
+              <span className="text-slate-300">|</span>
+              <span className="text-rose-600">Declined: {declinedCount}</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Controls */}
-      <div className="flex gap-6 mt-8">
-        <button 
-          onClick={() => handleSwipe('left')}
-          className="w-16 h-16 bg-white rounded-full shadow-lg flex items-center justify-center text-red-500 hover:bg-red-50 hover:scale-110 transition-all border border-gray-100"
-        >
-          <X size={32} />
-        </button>
-        <button 
-          onClick={() => handleSwipe('right')}
-          className="w-16 h-16 bg-white rounded-full shadow-lg flex items-center justify-center text-green-500 hover:bg-green-50 hover:scale-110 transition-all border border-gray-100"
-        >
-          <Heart size={32} />
-        </button>
+        <div className="relative h-[540px] w-full max-w-2xl">
+          {currentTask ? (
+            <article
+              className={`absolute inset-0 flex flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-xl transition duration-300 ease-out sm:p-8 ${
+                swipeDirection === 'right'
+                  ? 'translate-x-[120%] rotate-6 opacity-0'
+                  : swipeDirection === 'left'
+                    ? '-translate-x-[120%] -rotate-6 opacity-0'
+                    : 'translate-x-0 rotate-0 opacity-100'
+              }`}
+            >
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ${urgencyStyles[currentTask.urgency]}`}
+                >
+                  {currentTask.urgency} Urgency
+                </span>
+                <p className="text-sm font-medium text-slate-500">Posted {currentTask.postedAt}</p>
+              </div>
+
+              <h2 className="text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">{currentTask.title}</h2>
+              <p className="mt-2 text-sm font-semibold text-slate-600 sm:text-base">{currentTask.ngo}</p>
+
+              <div className="mt-6 grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700 sm:grid-cols-2">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="h-4 w-4 text-sky-600" />
+                  <span className="font-medium">Skill: {currentTask.requiredSkill}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Clock3 className="h-4 w-4 text-sky-600" />
+                  <span>Estimated Time: {currentTask.estimatedTime}</span>
+                </div>
+                <div className="flex items-center gap-2 sm:col-span-2">
+                  <MapPin className="h-4 w-4 text-sky-600" />
+                  <span>{currentTask.location}</span>
+                </div>
+              </div>
+
+              <p className="mt-6 flex-grow text-sm leading-relaxed text-slate-700 sm:text-base">{currentTask.summary}</p>
+
+              <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-center">
+                <div>
+                  <p className="text-xl font-bold text-slate-900">{currentTask.volunteersNeeded}</p>
+                  <p className="text-xs uppercase tracking-wide text-slate-500">Volunteers Needed</p>
+                </div>
+                <div>
+                  <p className="text-xl font-bold text-slate-900">{currentTask.peopleImpacted}</p>
+                  <p className="text-xs uppercase tracking-wide text-slate-500">People Impacted</p>
+                </div>
+              </div>
+            </article>
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-md">
+              <CheckCircle2 className="h-16 w-16 text-emerald-500" />
+              <h2 className="mt-4 text-2xl font-bold text-slate-900">No more tasks available in your area</h2>
+              <p className="mt-2 max-w-md text-sm text-slate-600 sm:text-base">
+                You have reviewed all currently active opportunities. Check back soon for new missions posted by partner NGOs.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setTasks(initialMockTasks);
+                  setAcceptedCount(0);
+                  setDeclinedCount(0);
+                }}
+                className="mt-6 rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700 active:scale-[0.98]"
+              >
+                Reload Nearby Tasks
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={() => handleDecision('left')}
+            disabled={!currentTask || Boolean(swipeDirection)}
+            className="inline-flex h-14 w-36 items-center justify-center gap-2 rounded-full border border-rose-200 bg-rose-50 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <X className="h-5 w-5" />
+            Decline
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDecision('right')}
+            disabled={!currentTask || Boolean(swipeDirection)}
+            className="inline-flex h-14 w-36 items-center justify-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Heart className="h-5 w-5" />
+            Accept
+          </button>
+        </div>
       </div>
-    </div>
+    </section>
   );
-};
+}
 
 export default SkillSwipe;

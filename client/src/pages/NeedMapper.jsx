@@ -1,123 +1,220 @@
-import React from 'react';
-import { MapPin, AlertTriangle, Users, Clock, Filter, Search, ChevronRight } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, MapPinned } from 'lucide-react';
+import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: markerIcon2x,
+  iconUrl: markerIcon,
+  shadowUrl: markerShadow,
+});
 
 const mockReports = [
-  { id: 1, category: "Medical", location: "Sector 4 Clinic", urgency: "Critical", time: "10 mins ago", desc: "Severe shortage of antibiotics and sterile bandages. 40+ patients waiting." },
-  { id: 2, category: "Logistics", location: "Route B Bridge", urgency: "High", time: "25 mins ago", desc: "Road blocked by debris. Immediate rerouting needed for inbound food trucks." },
-  { id: 3, category: "Supplies", location: "Downtown Shelter", urgency: "Medium", time: "1 hour ago", desc: "Capacity reached. Need 50 additional cots and thermal blankets for tonight." },
-  { id: 4, category: "Water", location: "Village Outskirts", urgency: "High", time: "2 hours ago", desc: "Main pump failure. 200 residents without clean drinking water." },
+  {
+    id: 1,
+    title: 'Medical Supply Shortage in Ashta',
+    description:
+      'Primary health outpost has exhausted IV fluids, broad-spectrum antibiotics, and sterile dressing kits. Estimated 65 patients awaiting treatment support.',
+    category: 'medical',
+    urgency: 'high',
+    coordinates: [23.0182, 76.7208],
+  },
+  {
+    id: 2,
+    title: 'Water Distribution Needed near VIT Campus Bhopal',
+    description:
+      'Community storage tanks are below 15 percent capacity. Immediate potable water tanker allocation needed for nearby hostels and settlements.',
+    category: 'food',
+    urgency: 'medium',
+    coordinates: [23.0798, 76.8515],
+  },
+  {
+    id: 3,
+    title: 'Rescue Team Required at Kolar Road Flood Pocket',
+    description:
+      'Flash waterlogging has isolated multiple households. Requesting inflatable boats and first-response volunteers for safe evacuation.',
+    category: 'rescue',
+    urgency: 'high',
+    coordinates: [23.1667, 77.4338],
+  },
+  {
+    id: 4,
+    title: 'Community Kitchen Refill at Bairagarh',
+    description:
+      'Meal packets for 400 displaced residents will run out by evening. Need rice, lentils, and baby nutrition supplements urgently.',
+    category: 'food',
+    urgency: 'high',
+    coordinates: [23.2873, 77.3274],
+  },
+  {
+    id: 5,
+    title: 'First Aid Post Reinforcement at New Market Zone',
+    description:
+      'Volunteer doctors on-site report shortage of pain management medicines and basic trauma consumables for minor injuries.',
+    category: 'medical',
+    urgency: 'medium',
+    coordinates: [23.2332, 77.4027],
+  },
+  {
+    id: 6,
+    title: 'Rescue Coordination Needed near Sehore-Ashta Link',
+    description:
+      'A collapsed culvert has blocked access for two villages. Require route marshals and emergency transport planning for trapped families.',
+    category: 'rescue',
+    urgency: 'low',
+    coordinates: [23.0512, 76.8123],
+  },
+  {
+    id: 7,
+    title: 'Mobile Medical Van Requested at Karond Cluster',
+    description:
+      'Field survey indicates increasing fever and dehydration cases among children. Deploy pediatric support and oral rehydration stocks.',
+    category: 'medical',
+    urgency: 'medium',
+    coordinates: [23.3034, 77.4418],
+  },
 ];
 
+const urgencyClasses = {
+  high: 'bg-red-100 text-red-700 border border-red-200',
+  medium: 'bg-amber-100 text-amber-700 border border-amber-200',
+  low: 'bg-emerald-100 text-emerald-700 border border-emerald-200',
+};
+
 const NeedMapper = () => {
+  const [reports] = useState(mockReports);
+  const [selectedReport, setSelectedReport] = useState(mockReports[0]);
+  const [mapInstance, setMapInstance] = useState(null);
+  const markerRefs = useRef({});
+
+  const mapCenter = useMemo(() => [23.18, 77.12], []);
+
+  useEffect(() => {
+    if (!selectedReport || !mapInstance) {
+      return;
+    }
+
+    const marker = markerRefs.current[selectedReport.id];
+    mapInstance.flyTo(selectedReport.coordinates, 11, { duration: 0.8 });
+
+    if (marker) {
+      marker.openPopup();
+    }
+  }, [selectedReport, mapInstance]);
 
   return (
-    <div className="p-8 max-w-7xl mx-auto h-full flex flex-col">
-      {/* Header & Stats */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900">Need-Mapper</h1>
-        <p className="text-gray-500 mt-1">Live crisis mapping and field report aggregation.</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-          <div className="bg-red-100 p-3 rounded-lg text-red-600">
-            <AlertTriangle size={24} />
-          </div>
-          <div>
-            <p className="text-sm text-gray-500 font-medium">Critical Needs</p>
-            <p className="text-2xl font-bold text-gray-900">24</p>
-          </div>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-          <div className="bg-blue-100 p-3 rounded-lg text-blue-600">
-            <Users size={24} />
-          </div>
-          <div>
-            <p className="text-sm text-gray-500 font-medium">Active Volunteers</p>
-            <p className="text-2xl font-bold text-gray-900">142</p>
-          </div>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-          <div className="bg-green-100 p-3 rounded-lg text-green-600">
-            <Clock size={24} />
-          </div>
-          <div>
-            <p className="text-sm text-gray-500 font-medium">Avg. Resolution Time</p>
-            <p className="text-2xl font-bold text-gray-900">3.2 hrs</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
-      <div className="flex flex-col lg:flex-row gap-6 flex-1 min-h-[500px]">
-        
-        {/* Left Side: The Interactive Map (Simulated) */}
-        <div className="flex-2 lg:w-2/3 bg-gray-200 rounded-xl border border-gray-300 relative overflow-hidden flex items-center justify-center">
-          {/* Simulated Map Background - In a real app, use React-Leaflet or Google Maps */}
-          <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(#475569 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
-          
-          <div className="text-center relative z-10 bg-white/90 backdrop-blur p-6 rounded-lg shadow-sm border border-gray-200 max-w-sm">
-            <MapPin size={40} className="mx-auto text-blue-500 mb-2" />
-            <h3 className="font-semibold text-gray-800">Map Interface Ready</h3>
-            <p className="text-sm text-gray-500 mt-2">Connect Google Maps API or Mapbox here to render live GPS coordinates from field surveys.</p>
-          </div>
-
-          {/* Simulated Map Pins */}
-          <div className="absolute top-1/4 left-1/3 bg-red-500 w-4 h-4 rounded-full border-2 border-white shadow-lg animate-pulse"></div>
-          <div className="absolute bottom-1/3 right-1/4 bg-yellow-500 w-4 h-4 rounded-full border-2 border-white shadow-lg"></div>
-          <div className="absolute top-1/2 left-2/3 bg-blue-500 w-4 h-4 rounded-full border-2 border-white shadow-lg"></div>
+    <section className="h-full min-h-screen bg-slate-100 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto flex h-full max-w-[1500px] flex-col gap-4 lg:h-[calc(100vh-4rem)]">
+        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Crisis Map Dashboard</h1>
+          <p className="mt-1 text-sm text-slate-600 sm:text-base">
+            Real-time alert intelligence for Bhopal and Ashta operations.
+          </p>
         </div>
 
-        {/* Right Side: Live Field Reports */}
-        <div className="flex-1 lg:w-1/3 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col overflow-hidden">
-          <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
-            <h2 className="font-semibold text-gray-800 flex items-center gap-2">
-              <AlertTriangle size={18} className="text-gray-500" />
-              Live Field Feed
-            </h2>
-            <button className="text-gray-400 hover:text-gray-600">
-              <Filter size={18} />
-            </button>
-          </div>
-          
-          <div className="p-3 border-b border-gray-100">
-            <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input 
-                type="text" 
-                placeholder="Search reports..." 
-                className="w-full pl-9 pr-3 py-2 bg-gray-100 border-transparent rounded-lg text-sm focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all outline-none"
-              />
+        <div className="flex flex-1 flex-col gap-4 lg:flex-row">
+          <aside className="h-[38vh] rounded-2xl border border-slate-200 bg-white shadow-sm lg:h-auto lg:w-[30%]">
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-700">Crisis Alerts Feed</h2>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                {reports.length} active
+              </span>
             </div>
-          </div>
 
-          <div className="flex-1 overflow-y-auto p-2">
-            {mockReports.map((report) => (
-              <div key={report.id} className="p-3 mb-2 hover:bg-gray-50 rounded-lg cursor-pointer border border-transparent hover:border-gray-100 transition-all group">
-                <div className="flex justify-between items-start mb-1">
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                    report.urgency === 'Critical' ? 'bg-red-100 text-red-700' :
-                    report.urgency === 'High' ? 'bg-yellow-100 text-yellow-700' :
-                    'bg-gray-100 text-gray-700'
-                  }`}>
-                    {report.urgency}
-                  </span>
-                  <span className="text-xs text-gray-400 font-medium">{report.time}</span>
-                </div>
-                
-                <h3 className="font-semibold text-gray-800 text-sm mt-2">{report.category} - {report.location}</h3>
-                <p className="text-xs text-gray-600 mt-1 line-clamp-2">{report.desc}</p>
-                
-                <div className="mt-2 flex items-center text-blue-600 text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                  Deploy Resources <ChevronRight size={14} className="ml-1" />
-                </div>
-              </div>
-            ))}
-          </div>
+            <div className="h-[calc(100%-3.25rem)] space-y-3 overflow-y-auto p-3">
+              {reports.map((report) => {
+                const isActive = selectedReport?.id === report.id;
+
+                return (
+                  <button
+                    key={report.id}
+                    type="button"
+                    onClick={() => setSelectedReport(report)}
+                    className={`w-full rounded-xl border p-3 text-left transition-all duration-200 ${
+                      isActive
+                        ? 'border-sky-300 bg-sky-50 shadow-sm'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="mb-2 flex items-start justify-between gap-2">
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${urgencyClasses[report.urgency]}`}
+                      >
+                        {report.urgency}
+                      </span>
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium capitalize text-slate-600">
+                        {report.category}
+                      </span>
+                    </div>
+
+                    <h3 className="text-sm font-semibold text-slate-900 sm:text-base">{report.title}</h3>
+                    <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-slate-600 sm:text-sm">{report.description}</p>
+
+                    <div className="mt-2 flex items-center gap-1 text-xs font-medium text-sky-700">
+                      <MapPinned className="h-3.5 w-3.5" />
+                      {report.coordinates[0].toFixed(4)}, {report.coordinates[1].toFixed(4)}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+
+          <main className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:w-[70%]">
+            <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
+              <AlertTriangle className="h-4 w-4 text-red-500" />
+              <p className="text-sm font-semibold text-slate-700">Geospatial Need Visualization</p>
+            </div>
+
+            <div className="h-[58vh] lg:h-[calc(100%-3.25rem)]">
+              <MapContainer
+                center={mapCenter}
+                zoom={10}
+                className="h-full w-full"
+                whenCreated={setMapInstance}
+                scrollWheelZoom
+              >
+                <TileLayer
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                />
+
+                {reports.map((report) => (
+                  <Marker
+                    key={report.id}
+                    position={report.coordinates}
+                    ref={(ref) => {
+                      if (ref) {
+                        markerRefs.current[report.id] = ref;
+                      }
+                    }}
+                    eventHandlers={{
+                      click: () => setSelectedReport(report),
+                    }}
+                  >
+                    <Popup>
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold text-slate-900">{report.title}</p>
+                        <p className="text-xs capitalize text-slate-600">
+                          {report.category} | {report.urgency} urgency
+                        </p>
+                        <p className="text-xs text-slate-700">{report.description}</p>
+                      </div>
+                    </Popup>
+                  </Marker>
+                ))}
+              </MapContainer>
+            </div>
+          </main>
         </div>
-
       </div>
-    </div>
+    </section>
   );
 };
 
